@@ -2,9 +2,19 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#faf9f7">
-<title>드럼 비트 — 숫자키 하나로 두드리는 나만의 드럼세트</title>
+<meta name="description" content="숫자키·터치·전자드럼으로 연주하며 그루브, 드럼 악보, 타이밍과 강약을 단계적으로 배우는 교육용 웹앱">
+<meta property="og:title" content="드럼 비트 — 드럼세트 연주와 교육">
+<meta property="og:description" content="그루브를 듣고, 따라 치고, 정확도를 확인하며 드럼을 배워요.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/img/og-drumbeat.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='44' rx='24' ry='9' fill='%23c62828'/%3E%3Crect x='8' y='24' width='48' height='20' fill='%23c62828'/%3E%3Cellipse cx='32' cy='24' rx='24' ry='9' fill='%23fdf6ec' stroke='%239c9486' stroke-width='2'/%3E%3C/svg%3E">
+<title>드럼 비트 — 드럼세트 연주와 교육</title>
+<link rel="stylesheet" href="v2.css">
 <style>
 /* ================================================================
    드럼 비트 — 스타일시트
@@ -30,7 +40,7 @@
 html,body{height:100%;}
 body{
   margin:0; font-family:var(--font); background:var(--bg); color:var(--ink);
-  overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none;
+  overflow:hidden; touch-action:manipulation; user-select:none; -webkit-user-select:none;
   overscroll-behavior:none;
 }
 [hidden]{display:none !important;}
@@ -47,7 +57,7 @@ button{font-family:inherit;}
 
 /* ---------- 스크린 공통 ---------- */
 .screen{position:fixed; inset:0; z-index:10; display:none; flex-direction:column;
-  align-items:center; justify-content:center; padding:24px; overflow-y:auto;}
+  align-items:center; justify-content:center; padding:24px; overflow-y:auto; overflow-x:hidden;}
 .screen.active{display:flex;}
 .scrim{background:rgba(250,249,247,.86); backdrop-filter:blur(6px);}
 
@@ -319,7 +329,8 @@ body.reduced-motion *{animation-duration:.001s !important;}
 </head>
 <body>
 
-<canvas id="stage"></canvas>
+<canvas id="stage" role="img" aria-label="드럼세트 탑뷰. 숫자키 1부터 0까지 악기를 연주합니다"></canvas>
+<div id="sr-status" class="sr-only" aria-live="polite"></div>
 <div id="fx-vignette"></div>
 <div id="fx-flash"></div>
 
@@ -424,10 +435,10 @@ body.reduced-motion *{animation-duration:.001s !important;}
   <div id="hud-progress"><div id="hud-prog-fill"></div></div>
   <div id="hud-bars"></div>
 </div>
-<button class="btn btn-md" id="btn-pause" hidden>⏸</button>
+<button class="btn btn-md" id="btn-pause" aria-label="게임 일시정지" hidden>⏸</button>
 
 <!-- ===================== 카운트다운 ===================== -->
-<div id="countdown" hidden><span id="cd-num"></span></div>
+<div id="countdown" role="status" aria-live="assertive" aria-atomic="true" tabindex="-1" hidden><span id="cd-num"></span></div>
 
 <!-- ===================== 결과 ===================== -->
 <section class="screen scrim" id="scr-result">
@@ -450,13 +461,13 @@ body.reduced-motion *{animation-duration:.001s !important;}
     <div id="result-feedback"></div>
     <div id="result-bars"></div>
     <div id="result-weak" hidden></div>
-    <div id="result-next" role="button" tabindex="0">
+    <button type="button" id="result-next">
       <div style="flex:1">
         <div class="nx-cap">다음 추천 그루브</div>
         <b id="result-next-name"></b><br><span id="result-next-meta"></span>
       </div>
       <span style="font-size:22px">➜</span>
-    </div>
+    </button>
     <div class="result-btns">
       <button class="btn btn-lg btn-primary" id="btn-res-retry">↻ 같은 그루브 다시</button>
       <button class="btn btn-lg" id="btn-res-select">🎵 다른 그루브 선택</button>
@@ -468,8 +479,8 @@ body.reduced-motion *{animation-duration:.001s !important;}
 
 <!-- ===================== 조작법 모달 ===================== -->
 <div class="modal" id="modal-help">
-  <div class="modal-box">
-    <h2>조작법 <button class="modal-x" data-close>✕</button></h2>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="title-help">
+    <h2 id="title-help">조작법 <button class="modal-x" data-close aria-label="조작법 닫기">✕</button></h2>
     <canvas id="help-minikit" width="720" height="430"></canvas>
     <table class="help-table">
       <thead><tr><th>키</th><th>악기</th><th>위치(탑뷰)</th><th>소리</th></tr></thead>
@@ -481,8 +492,8 @@ body.reduced-motion *{animation-duration:.001s !important;}
 
 <!-- ===================== 설정 모달 ===================== -->
 <div class="modal" id="modal-settings">
-  <div class="modal-box">
-    <h2>설정 <button class="modal-x" data-close>✕</button></h2>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="title-settings">
+    <h2 id="title-settings">설정 <button class="modal-x" data-close aria-label="설정 닫기">✕</button></h2>
     <div class="set-row"><span>전체 볼륨</span><input type="range" id="set-master" min="0" max="100" value="90"><span class="val" id="set-master-val">90%</span></div>
     <div class="set-row"><span>드럼 볼륨</span><input type="range" id="set-sfx" min="0" max="100" value="100"><span class="val" id="set-sfx-val">100%</span></div>
     <div class="set-row"><span>메트로놈 볼륨</span><input type="range" id="set-metro" min="0" max="100" value="60"><span class="val" id="set-metro-val">60%</span></div>
@@ -500,8 +511,8 @@ body.reduced-motion *{animation-duration:.001s !important;}
 
 <!-- ===================== 일시정지 모달 ===================== -->
 <div class="modal" id="modal-pause">
-  <div class="modal-box pause-box">
-    <h2>⏸ 일시정지</h2>
+  <div class="modal-box pause-box" role="dialog" aria-modal="true" aria-labelledby="title-pause">
+    <h2 id="title-pause">⏸ 일시정지</h2>
     <div class="pause-btns">
       <button class="btn btn-lg btn-primary" id="btn-pause-resume">▶ 계속하기</button>
       <button class="btn btn-lg" id="btn-pause-restart">↻ 다시 시작</button>
@@ -522,6 +533,14 @@ body.reduced-motion *{animation-duration:.001s !important;}
    드럼 비트 — 메인 스크립트
    (벡터 렌더링 + Web Audio 합성음이 기본값, 에셋은 있으면 사용)
    ================================================================ */
+/* 섹션 목차
+   에셋 매니페스트 · 드럼 키트 정의 · 전역 설정 · 유틸
+   AssetLoader · AudioEngine · DrumSynth · Metronome · LoopScheduler
+   GrooveLibrary · ProgressManager · KitRenderer · ParticleSystem
+   공통 hit 진입점 · InputController · ScoringSystem · NoteManager · Recorder
+   SequencerUI · GuideMode · GrooveSelectUI · GameStateManager
+   게임 시작/카운트다운/종료 · UIManager · CalibrationTool · 레이아웃/메인 루프 · 부팅
+*/
 
 /* ---------------- 에셋 매니페스트 ---------------- */
 const ASSETS = {
@@ -1536,10 +1555,10 @@ class KitRenderer {
     if(pid === "kick"){
       ctx.save();
       ctx.fillStyle = "rgba(120,30,30,.78)";
-      ctx.font = `900 ${Math.max(11, r * 0.21)}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.font = `900 ${Math.max(11, r * 0.21)}px ${App.font || "system-ui"}`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText("DRUM BEAT", 0, -r * 0.06);
-      ctx.font = `700 ${Math.max(8, r * 0.10)}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.font = `700 ${Math.max(8, r * 0.10)}px ${App.font || "system-ui"}`;
       ctx.fillStyle = "rgba(120,30,30,.5)";
       ctx.fillText("● BASS DRUM ●", 0, r * 0.16);
       ctx.restore();
@@ -1637,7 +1656,7 @@ class KitRenderer {
     const by = g.cy + g.r + fs * 1.15;
     const lit = this.anim[pid].t < 0.15;
     ctx.save();
-    ctx.font = `700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.font = `700 ${fs}px ${App.font || "system-ui"}`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     /* 키 뱃지 (원형, 악기색 배경 + 흰 숫자) — 밝은 셸은 진한 배경으로 보정 */
     const bcol = k.color === "#ECEFF1" ? "#78909c" : k.color;
@@ -1649,10 +1668,10 @@ class KitRenderer {
     if(lit){ ctx.strokeStyle = rgba("#F4C542", 0.9); ctx.lineWidth = 3; ctx.stroke(); }
     else { ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1.2; ctx.stroke(); }
     ctx.fillStyle = "#fff";
-    ctx.font = `900 ${fs * 0.95}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.font = `900 ${fs * 0.95}px ${App.font || "system-ui"}`;
     ctx.fillText(k.keyLabel, bx, by + 0.5);
     /* 악기명 */
-    ctx.font = `700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.font = `700 ${fs}px ${App.font || "system-ui"}`;
     ctx.fillStyle = "rgba(35,30,25,.82)";
     ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 3; ctx.lineJoin = "round";
     ctx.strokeText(k.nameKo, g.cx + br * 0.2, by);
@@ -1674,7 +1693,7 @@ class KitRenderer {
       ctx.fillStyle = "rgba(35,38,43,.88)"; ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.font = `900 ${br * 1.15}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.font = `900 ${br * 1.15}px ${App.font || "system-ui"}`;
       ctx.fillText(k.keyLabel, g.cx, g.cy + 1);
     }
     this.rect = saveRect; this.mode = saveMode; this.keyguide = saveGuide;
@@ -2086,7 +2105,9 @@ class NoteManager {
       if(++drawn > 40) break;
       const g = App.kit.geom(n.pieceId), k = KIT[n.pieceId];
       const p = clamp(1 - dt / A, 0, 1);                  // 0→1 (악기 도달)
-      const startR = Math.min(g.r * 2.35, g.r + App.kit.rect.w * 0.115);   // 큰 악기는 링 시작 반경 제한
+      const area = App.renderArea || { x:0, y:0, w:innerWidth, h:innerHeight };
+      const edge = Math.min(g.cx-area.x, area.x+area.w-g.cx, g.cy-area.y, area.y+area.h-g.cy);
+      const startR = Math.min(g.r * 2.35, g.r + App.kit.rect.w * 0.115, Math.max(g.r + 6, edge));
       const ringR = lerp(startR, g.r, Math.min(p, 1));
       const alpha = clamp(p * 2.4, 0, 1) * (dt < 0 ? clamp(1 + dt / this.windows.good, 0.25, 1) : 1);
       ctx.save();
@@ -2102,7 +2123,7 @@ class NoteManager {
       /* 키 숫자 (링 위쪽) */
       if(dt > -40){
         ctx.fillStyle = rgba("#23262b", alpha * 0.9);
-        ctx.font = `900 ${Math.max(12, g.r * 0.3)}px ${getComputedStyle(document.body).fontFamily}`;
+        ctx.font = `900 ${Math.max(12, g.r * 0.3)}px ${App.font || "system-ui"}`;
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(k.keyLabel, g.cx, g.cy - ringR - g.r * 0.22);
       }
@@ -2113,7 +2134,7 @@ class NoteManager {
       const st = JUDGE_STYLE[p.j], k = 1 - p.age / 0.65;
       ctx.save();
       ctx.globalAlpha = clamp(k * 1.4, 0, 1);
-      ctx.font = `900 ${Math.max(15, App.kit.rect.w * 0.022)}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.font = `900 ${Math.max(15, App.kit.rect.w * 0.022)}px ${App.font || "system-ui"}`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 4; ctx.lineJoin = "round";
       const y = p.y - (1 - k) * 34;
@@ -2527,7 +2548,7 @@ class GrooveSelectUI {
     const rows = PIECE_IDS.filter(p => g.usedPieces.includes(p));
     const labW = 70, rowH = Math.min(26, (H - 8) / rows.length);
     const stepW = (W - labW - 8) / g.steps;
-    ctx.font = `700 11px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.font = `700 11px ${App.font || "system-ui"}`;
     ctx.textBaseline = "middle";
     rows.forEach((pid, ri) => {
       const k = KIT[pid], y = 6 + ri * rowH;
@@ -3308,11 +3329,30 @@ async function boot(){
   App.ui.applyRenderMode();
   App.ui.refreshPatternList();
   if("ontouchstart" in window) $("#home-touch-hint").style.display = "block";
-  /* 최소 노출 시간 후 홈으로 */
-  const wait = Math.max(0, 600 - (performance.now() - t0));
-  setTimeout(() => App.state.set(APP_STATES.HOME), wait);
+  /* v2: 코어가 준비되면 에셋을 기다리지 않고 바로 홈을 표시한다. */
+  App.state.set(APP_STATES.HOME);
 }
 document.addEventListener("DOMContentLoaded", boot);
+</script>
+<script src="js/10-pure.js"></script>
+<script src="js/20-audio.js"></script>
+<script src="js/30-render.js"></script>
+<script src="js/40-modes.js"></script>
+<script src="js/50-ui.js"></script>
+<script src="js/60-io.js"></script>
+<script src="js/90-boot.js"></script>
+<script>
+/* 검증 코드는 일반 사용자에게 전송하지 않고 ?selftest=1에서만 불러온다. */
+if(/[?&]selftest=1(?:&|$)/.test(location.search)){
+  const loadSelftest=()=>{
+    const selftestScript=document.createElement("script");
+    selftestScript.src="js/99-selftest.js";
+    selftestScript.onload=()=>setTimeout(()=>SelfTest.run(),80);
+    document.head.appendChild(selftestScript);
+  };
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",loadSelftest,{once:true});
+  else loadSelftest();
+}
 </script>
 </body>
 </html>

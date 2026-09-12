@@ -1,0 +1,17 @@
+{
+  "name": "드럼 비트 — 드럼세트 연주와 교육",
+  "short_name": "드럼 비트",
+  "description": "숫자키·터치·전자드럼 MIDI로 연주하고 리듬을 배우는 드럼 교육 웹앱",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#faf9f7",
+  "theme_color": "#faf9f7",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
