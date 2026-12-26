@@ -49,7 +49,7 @@ function target(value, origin) {
       || u.protocol !== 'https:' || u.username || u.password || u.pathname.includes('//')
       || /^\/__ld/i.test(u.pathname) || /%2f|%5c/i.test(u.pathname)) return null;
     // Do not relay common credential-bearing callback URLs through the storefront.
-    const credential = /^(?:(?:access|refresh|id|auth|oauth|session)[_-]?token|auth|authorization|password|api[_-]?key|client[_-]?secret|secret|token|(?:[a-z\d]+-)*signature|sig|session(?:[_-]?id)?|jwt|code|ticket)$/i;
+    const credential = /^(?:(?:access|refresh|id|auth|oauth|session)[_-]?token|auth|authorization|password|api[_-]?key|client[_-]?secret|secret|token|(?:[a-z\d]+-)*signature|sig|session(?:[_-]?id)?|jwt|code|ticket|x-vercel-protection-bypass|x-vercel-set-bypass-cookie|_vercel_share|_vercel_jwt)$/i;
     const hash = new URLSearchParams(u.hash.replace(/^#\??/, ''));
     if ([...u.searchParams.keys(), ...hash.keys()].some(key => credential.test(key))) return null;
     return u;
@@ -159,6 +159,12 @@ async function guard(request) {
   ));
   if (destination === 'iframe' || destination === 'frame') return failure(401);
   if (!['GET', 'HEAD'].includes(request.method) || !isDocument) return new Response(null, { status: 401, headers: SECURE });
+  // Automation parameters are for this deployment alone, never the storefront.
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(?:x-vercel-protection-bypass|x-vercel-set-bypass-cookie|_vercel_share|_vercel_jwt)$/i.test(key)) {
+      url.searchParams.delete(key);
+    }
+  }
   const to = target(url.href, url.origin);
   if (!to) return failure(400);
   const entry = new URL('/entry.html', STORE);
