@@ -1892,9 +1892,11 @@
     }, 0);
   });
 
-  function registerServiceWorker(){
-    if(App.io) App.io.serviceWorker.register();
+  // Previously installed workers update to /sw.js and remove only the
+  // drumbeat cache. A new visitor must never install an offline app shell.
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.getRegistration("./")
+      .then(registration => registration?.update())
+      .catch(() => { /* Updates are retried by the browser. */ });
   }
-  if(document.readyState === "complete") registerServiceWorker();
-  else window.addEventListener("load", registerServiceWorker, { once: true });
 })();

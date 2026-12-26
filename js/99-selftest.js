@@ -134,6 +134,12 @@ SelfTest.add("T10.2","버튼 접근 가능한 이름",()=>{$$("button").forEach(
 function luminance(hex){const n=parseInt(hex.slice(1),16),a=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*a[0]+.7152*a[1]+.0722*a[2];}
 function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
 SelfTest.add("T10.3","핵심 텍스트 대비 4.5:1",()=>{for(const fg of ["#1f2125","#6b7178","#8a6100"])for(const bg of ["#faf9f7","#ffffff"])assert(contrast(fg,bg)>=4.5,`${fg}/${bg} ${contrast(fg,bg)}`);});
-SelfTest.add("T10.4","앱·서비스워커 버전 동기화",async()=>{if(location.protocol==="file:")return "SKIP: file://";const text=await fetch("sw.js").then(r=>r.text());assert(text.includes(`drumbeat-${APP_VERSION}`));});
+SelfTest.add("T10.4","보호 앱 오프라인 캐시 정리",async()=>{
+  if(location.protocol==="file:")return "SKIP: file://";
+  const response=await fetch("sw.js",{cache:"no-store"});
+  const text=await response.text();
+  assert(response.ok && text.includes("drumbeat-") && text.includes("registration.unregister()"));
+  assert(!text.includes("respondWith(") && !text.includes("cache.addAll("));
+});
 
 document.addEventListener("DOMContentLoaded",()=>{if(/[?&]selftest=1/.test(location.search))setTimeout(()=>SelfTest.run(),80);});
