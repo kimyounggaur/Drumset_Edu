@@ -2,7 +2,8 @@
 export const config = { runtime: 'nodejs' };
 const STORE = "https://lesson-designer-app-store.vercel.app";
 const PUBLIC_KEY = {"kty":"EC","x":"mh2gQQ0rcGJOUVH-fUd6zHAgGy3nON88XhQ99mI4ba8","y":"cNPbfD3MgSoMXpaxeptQtplC0v3lpD9NU60kJPvA10A","crv":"P-256"};
-const RETIRE_WORKER = "self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));\nself.addEventListener('activate', event => event.waitUntil((async () => {\n  try {\n    const keys = await caches.keys();\n    await Promise.all(keys.filter(key => key.startsWith('drumbeat-')).map(key => caches.delete(key)));\n  } finally {\n    try { await self.clients.claim(); }\n    finally { await self.registration.unregister(); }\n  }\n})()));\n";
+const ENTRY_MODE = "enforce";
+const RETIRED_WORKERS = [{"path":"/sw.js","script":"self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));\nself.addEventListener('activate', event => event.waitUntil((async () => {\n  const names = [];\n  const prefixes = [\"drumbeat-\"];\n  try {\n    const keys = await caches.keys();\n    const owned = keys.filter(key => names.includes(key) || prefixes.some(prefix => key.startsWith(prefix)));\n    await Promise.all(owned.map(key => caches.delete(key)));\n  } finally {\n    try {\n      await self.clients.claim();\n      if (self.clients.matchAll) {\n        const tabs = await self.clients.matchAll({ type: 'window' });\n        for (const tab of tabs) tab.postMessage({ type: 'ld-entry-worker-retired', action: 'save-and-reopen' });\n      }\n    } finally { await self.registration.unregister(); }\n  }\n})()));\n"}];
 
 function proceed(headers) {
   // Same continuation response as @vercel/functions next({ headers }).
@@ -138,8 +139,9 @@ async function enter(request, url) {
 async function guard(request) {
   const url = new URL(request.url);
   if (url.protocol !== 'https:' || url.origin === STORE || url.username || url.password) return failure(400);
-  if (RETIRE_WORKER && url.pathname === '/sw.js' && request.method === 'GET') {
-    return new Response(RETIRE_WORKER, { headers: { ...SECURE, 'content-type': 'text/javascript; charset=utf-8' } });
+  const retired = RETIRED_WORKERS.find(worker => worker.path === url.pathname);
+  if (retired && request.method === 'GET') {
+    return new Response(retired.script, { headers: { ...SECURE, 'content-type': 'text/javascript; charset=utf-8' } });
   }
   if (url.pathname === '/__ld/enter') return enter(request, url);
 
@@ -151,7 +153,10 @@ async function guard(request) {
     const to = target(url.searchParams.get('to'), url.origin);
     return to ? redirect(303, to) : failure(400);
   }
-  if (session) return proceed(PRIVATE);
+  // The compatibility window applies to the old app only. Never pass an invalid
+  // ticket or a misspelled internal route to an SPA's catch-all HTML handler.
+  if (/^\/__ld/i.test(url.pathname)) return failure(400);
+  if (session || ENTRY_MODE === 'accept') return proceed(PRIVATE);
 
   const destination = request.headers.get('sec-fetch-dest');
   const isDocument = destination === 'document' || (!destination && (
@@ -173,7 +178,6 @@ async function guard(request) {
 }
 
 export default async function middleware(request) {
-  if (process.env.VERCEL_ENV === 'preview') return proceed({});
   try { return await guard(request); }
   catch { return failure(503); }
 }
