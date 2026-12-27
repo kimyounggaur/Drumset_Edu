@@ -2,7 +2,7 @@
 export const config = { runtime: 'nodejs' };
 const STORE = "https://lesson-designer-app-store.vercel.app";
 const PUBLIC_KEY = {"kty":"EC","x":"mh2gQQ0rcGJOUVH-fUd6zHAgGy3nON88XhQ99mI4ba8","y":"cNPbfD3MgSoMXpaxeptQtplC0v3lpD9NU60kJPvA10A","crv":"P-256"};
-const ENTRY_MODE = "enforce";
+const ENTRY_MODE = "accept";
 const RETIRED_WORKERS = [{"path":"/sw.js","script":"self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));\nself.addEventListener('activate', event => event.waitUntil((async () => {\n  const names = [];\n  const prefixes = [\"drumbeat-\"];\n  try {\n    const keys = await caches.keys();\n    const owned = keys.filter(key => names.includes(key) || prefixes.some(prefix => key.startsWith(prefix)));\n    await Promise.all(owned.map(key => caches.delete(key)));\n  } finally {\n    try {\n      await self.clients.claim();\n      if (self.clients.matchAll) {\n        const tabs = await self.clients.matchAll({ type: 'window' });\n        for (const tab of tabs) tab.postMessage({ type: 'ld-entry-worker-retired', action: 'save-and-reopen' });\n      }\n    } finally { await self.registration.unregister(); }\n  }\n})()));\n"}];
 
 function proceed(headers) {
